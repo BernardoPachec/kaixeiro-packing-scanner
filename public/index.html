@@ -127,7 +127,11 @@
   .foto-btn .foto-prod{width:104px;height:104px;border-radius:16px}
   .foto-btn .lupa{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
   .prod-nome{font-size:18px;font-weight:700;line-height:1.25;margin:0 0 4px}
-  .specs{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-top:14px}
+  .specs{display:grid;grid-template-columns:auto minmax(0,.8fr) minmax(0,1.2fr);gap:8px;margin-top:14px}
+  .specs.sem-vol{grid-template-columns:auto minmax(0,1fr)}
+  .simulacao{background:repeating-linear-gradient(-45deg,#F3AA07 0 14px,#000 14px 28px);border-radius:14px;padding:4px;margin-bottom:14px}
+  .simulacao div{background:#000;border-radius:10px;padding:10px;text-align:center;font-weight:800;font-size:15px;letter-spacing:.5px;color:var(--accent)}
+  .link-teste{display:block;margin:14px auto 0;background:none;border:0;color:var(--muted);font:500 14px 'Barlow',sans-serif;text-decoration:underline;cursor:pointer}
   .spec{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 10px;min-width:0}
   .spec .lbl{font-size:10.5px}
   .spec b{display:block;font-size:16px;font-weight:700;margin-top:3px;line-height:1.15;overflow-wrap:anywhere}
@@ -169,6 +173,7 @@
     <div id="reader"></div>
     <p class="scan-hint" id="scanHint">Aponte a câmera para o QR da etiqueta.</p>
     <button class="btn btn-ghost" id="startBtn" onclick="startScanner()">Ativar câmera</button>
+    <button class="link-teste" onclick="simularEtiqueta()">Simular etiqueta (teste dos avisos)</button>
     <div id="result"></div>
   </section>
 
@@ -382,6 +387,7 @@ function renderPedido() {
   const emb = d.embalagem;
   const quando = emb ? new Date(emb.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   $("resultContent").innerHTML = `
+    ${d.simulacao ? `<div class="simulacao"><div>SIMULAÇÃO · PEDIDO DE TESTE, NÃO É REAL</div></div>` : ""}
     ${emb ? `<div class="ja-embalado">⛔ JÁ EMBALADO<br><span>${emb.responsavel && emb.responsavel !== "não informado" ? `por ${esc(emb.responsavel)} ` : ""}em ${quando}</span></div>` : ""}
     ${valorAlto(d) ? `<div class="valor-alto">⚠️ Atenção, pedido <b>${esc(reais(d.valor))}</b> reais, NÃO ERRAR ⚠️</div>` : ""}
     ${totalQtd > 1 ? `<div class="qty-alert">⚠️ ATENÇÃO: ${totalQtd} UNIDADES NESTE PEDIDO ⚠️</div>` : ""}
@@ -417,10 +423,10 @@ function produtoHtml(it, k) {
         <div class="meta">SKU ${esc(it.sku || "—")} · EAN ${esc((it.gtins || []).join(", ") || "—")}</div>
       </div>
     </div>
-    <div class="specs">
+    <div class="specs ${it.volume ? "" : "sem-vol"}">
       <div class="spec qtd"><div class="lbl">Qtd</div><b>${qtd}</b></div>
-      <div class="spec"><div class="lbl">Volume</div><b>${esc(it.volume || "—")}</b></div>
-      <div class="spec"><div class="lbl">Marca</div><b>${esc(it.marca || "—")}</b></div>
+      ${it.volume ? `<div class="spec"><div class="lbl">Volume</div><b>${esc(it.volume)}</b></div>` : ""}
+      <div class="spec"><div class="lbl">Marca</div><b${String(it.marca || "").length > 8 ? ' style="font-size:14px"' : ""}>${esc(it.marca || "—")}</b></div>
     </div>
     ${qtd > 1 ? `<div class="multi-aviso">⚠️ VAI ${qtd} UNIDADES DESTE PRODUTO</div>` : ""}
 
@@ -489,6 +495,7 @@ function registrarLeitura(raw) {
 // vale daqui pra frente no Flex e no Scanner Full, e já conta esta unidade.
 async function ensinarCodigo(k, code) {
   const it = P.d.itens[k];
+  if (P.d.simulacao) return toast("Simulação: não cadastra código.");
   if (!/^\d{8,14}$/.test(code)) return toast("Só dá para cadastrar código de barras numérico (EAN).", 4000);
   if (!confirm(`O código ${code} é mesmo da embalagem de:\n\n${it.title}\n\nEle vai valer para este produto daqui pra frente.`)) return;
   try {
@@ -548,6 +555,7 @@ document.addEventListener("keydown", (ev) => {
 
 // ---------- Marcar como embalado ----------
 async function marcarEmbalado() {
+  if (P.d.simulacao) { toast("Simulação: nada foi salvo."); return voltarParaScanner(); }
   if (P.d.embalagem && !confirm("Este pedido JÁ FOI EMBALADO. Marcar de novo mesmo assim?")) return;
   const d = P.d, btn = document.querySelector(".btn.btn-primary.btn-big");
   if (btn) { btn.disabled = true; btn.textContent = "Salvando…"; }
@@ -568,6 +576,7 @@ async function marcarEmbalado() {
 // ---------- Alterar checklist (o mesmo do Scanner Full, por anúncio) ----------
 function editChecklist(k) {
   const it = P.d.itens[k];
+  if (P.d.simulacao) return toast("Simulação: não altera checklist.");
   $("ckBody").innerHTML = `
     <p style="margin:0;font-size:14px;color:var(--muted)">O que vai no pacote de <b style="color:#fff">${esc(it.title)}</b>, um item por linha. Vale para este anúncio aqui e no Scanner Full. Lista vazia = vai só o produto.</p>
     <textarea id="ckText" class="minput" style="height:180px;padding:10px;font-size:16px;line-height:1.5" placeholder="Ex.: 1x Cera 100 g&#10;1x Aplicador de espuma&#10;1x Flanela cinza 30x30">${esc((it.checklist?.passos || []).join("\n"))}</textarea>
@@ -589,6 +598,30 @@ async function salvarChecklist(k) {
     it.checklist = d.checklist; P.feitos[k] = new Set();
     esconder("ckModal"); renderPedido(); toast("Checklist salvo para este anúncio.");
   } catch (e) { btn.disabled = false; btn.textContent = "Tentar de novo"; toast(e.message, 5000); }
+}
+
+// ---------- Simular etiqueta (teste dos avisos, nada vai para o ML nem para o banco) ----------
+// 3 marcas, produto com 2 unidades, acessório sem volume e total acima de R$ 500.
+function fotoTeste(cor, txt) {
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#fff"/><rect x="200" y="90" width="200" height="420" rx="30" fill="${cor}"/><text x="300" y="330" font-family="Arial" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${txt}</text></svg>`);
+}
+async function simularEtiqueta() {
+  await stopScanner();
+  abrirPedido({
+    simulacao: true, ok: true, shipment_id: "TESTE-0001", order_id: null, tipo: "Flex (Envios Flex)",
+    destinatario: "Cliente Teste", endereco: "Rua de Teste, 123", bairro: "Centro", complemento: "—", valor: 709.50, embalagem: null,
+    itens: [
+      { item_id: "MLB-TESTE-1", title: "Cera de Carnaúba Cadillac 300 g", quantity: 2, marca: "Cadillac", volume: "300 g",
+        sku: "TESTE-CAD", gtins: ["7890000000001"], foto: fotoTeste("#b91c1c", "CERA"),
+        checklist: { passos: ["2x Cera 300 g", "2x Aplicador de espuma"], revisado: true } },
+      { item_id: "MLB-TESTE-2", title: "Shampoo Automotivo Autoamerica 1,5 L", quantity: 1, marca: "Autoamerica", volume: "1,5 L",
+        sku: "TESTE-AUTO", gtins: ["7890000000002"], foto: fotoTeste("#1d4ed8", "SHAMPOO"),
+        checklist: { passos: [], revisado: true } },
+      { item_id: "MLB-TESTE-3", title: "Canhão de Snow Foam KERS", quantity: 1, marca: "KERS", volume: null,
+        sku: "TESTE-KERS", gtins: [], foto: fotoTeste("#111111", "KERS"), checklist: null },
+    ],
+  });
+  showResultView();
 }
 
 // ---------- Início automático ----------

@@ -221,15 +221,29 @@ async function getShipment(shipmentId) {
   const gtinsDe = (attrs) => attr(attrs, "GTIN").flatMap((a) =>
     [...String(a.value_name || "").split(/[,;\s]+/), ...(a.values || []).map((v) => v.name || "")]
   ).filter((v) => /^\d{8,14}$/.test(v));
-  // Volumetria do produto (ml, L, g, kg): atributo do anúncio; sem ele, o que estiver no título.
-  const ATTR_VOLUME = ["NET_VOLUME", "UNIT_VOLUME", "VOLUME_CAPACITY", "VOLUME", "NET_WEIGHT", "UNIT_WEIGHT", "WEIGHT"];
+  // Volumetria do produto: só para o que tem conteúdo (líquido, cera, pasta). Acessório
+  // (canhão de snow foam, aplicador, flanela, escova...) não mostra. Abaixo de 1 kg vai em
+  // gramas e abaixo de 1 L em ml (Bernardo, 29/11/2026). Não usa peso/capacidade da embalagem
+  // (WEIGHT, VOLUME_CAPACITY): em acessório isso é o tamanho do frasco, não o conteúdo.
+  const ATTR_VOLUME = ["NET_VOLUME", "UNIT_VOLUME", "NET_WEIGHT"];
+  const ACESSORIO = /\b(canh[aã]o|lan[cç]a|espumador|pulverizador|borrifador|aplicador(es)?|flanela|toalha|microfibra|escova|pincel|boina|pad|esponja|luva|balde|frasco|gatilho|vazio|suporte|bico|mangueira|kit de aplicadores)\b/i;
+  const formatarVolume = (txt) => {
+    const m = String(txt || "").replace(/\s+/g, " ").match(/(\d+(?:[.,]\d+)?)\s?(ml|mililitros?|l|lt|litros?|g|gr|gramas?|kg|quilos?)\b/i);
+    if (!m) return null;
+    let n = Number(m[1].replace(",", ".")), u = m[2].toLowerCase();
+    u = /^(l|lt|litros?)$/.test(u) ? "L" : /^(ml|mililitros?)$/.test(u) ? "ml" : /^(kg|quilos?)$/.test(u) ? "kg" : "g";
+    if (u === "kg" && n < 1) { n *= 1000; u = "g"; }
+    if (u === "L" && n < 1) { n *= 1000; u = "ml"; }
+    const num = Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100).replace(".", ",");
+    return `${num} ${u}`;
+  };
   const volumeDe = (attrs) => {
-    for (const id of ATTR_VOLUME) { const a = attr(attrs, id)[0]; if (a?.value_name) return a.value_name; }
+    for (const id of ATTR_VOLUME) { const v = formatarVolume(attr(attrs, id)[0]?.value_name); if (v) return v; }
     return null;
   };
-  const volumeDoTitulo = (t) => {
-    const m = String(t || "").match(/(\d+(?:[.,]\d+)?)\s?(ml|l|lt|litros?|g|gr|kg)\b/i);
-    return m ? `${m[1]} ${m[2].toLowerCase().replace(/^(lt|litros?)$/, "L").replace(/^l$/, "L").replace(/^gr$/, "g")}` : null;
+  const volumeDoItem = (i, d0, v) => {
+    if (ACESSORIO.test(i.title || "")) return null;
+    return volumeDe(v?.attributes) || volumeDe(d0.attributes) || formatarVolume(i.variation) || formatarVolume(i.title);
   };
   items = items.map((i) => {
     const d0 = detalhes[i.item_id];
@@ -245,7 +259,7 @@ async function getShipment(shipmentId) {
       inventory_id: v?.inventory_id || d0.inventory_id || null,
       permalink: d0.permalink || null,
       marca: attr(d0.attributes, "BRAND")[0]?.value_name || null,
-      volume: volumeDe(v?.attributes) || volumeDe(d0.attributes) || volumeDoTitulo(i.variation) || volumeDoTitulo(i.title),
+      volume: volumeDoItem(i, d0, v),
       preco: typeof d0.price === "number" ? d0.price : null,
     };
   });

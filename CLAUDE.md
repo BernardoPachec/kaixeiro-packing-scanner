@@ -13,7 +13,9 @@ correções estão no commit `997d0a6`. Estas regras existem para não voltar a 
   Em 29/11/2026 o Bernardo tirou as abas Mapa e Devoluções da barra: `mapa.html` e `devolucoes.html`
   continuam no projeto, mas fora da barra de abas e do `sw.js`.
 - Bancada (`index.html`): produto em card com foto (toque = tela cheia), quantidade, volumetria e
-  marca (`marca`/`volume` vêm de `getShipment` em `api/_ml.js`). Produto com mais de 1 unidade:
+  marca (`marca`/`volume` vêm de `getShipment` em `api/_ml.js`). Volume só para produto com conteúdo
+  (líquido/cera); acessório (regex `ACESSORIO`) não mostra; abaixo de 1 kg/1 L vai em g/ml.
+  Botão "Simular etiqueta" monta um pedido de teste local (nada salva no ML nem no banco). Produto com mais de 1 unidade:
   tela pisca vermelho, vibra e toca alarme (`alertaQuantidade`). Pedido acima de R$ 500
   (`VALOR_ALTO`, campo `valor` do envio): aviso "Atenção, pedido X reais, NÃO ERRAR".
   APIs serverless em `api/` (Vercel + Supabase).
