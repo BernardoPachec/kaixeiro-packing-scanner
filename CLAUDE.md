@@ -9,9 +9,13 @@ correções estão no commit `997d0a6`. Estas regras existem para não voltar a 
 
 ## Estrutura
 
-- Quatro páginas em `public/`: `index.html` (Bancada Flex/Agência), `mapa.html` (Mapa do estoque),
-  `full.html` (Scanner Full, rotas por `#/`), `devolucoes.html` (Devoluções: bipa a etiqueta,
-  relatório da reclamação e veredito Perfeito/Reutilizável/Lixo, rotas por `#/`).
+- Duas abas no app: `index.html` (Bancada Flex/Agência) e `full.html` (Scanner Full, rotas por `#/`).
+  Em 29/11/2026 o Bernardo tirou as abas Mapa e Devoluções da barra: `mapa.html` e `devolucoes.html`
+  continuam no projeto, mas fora da barra de abas e do `sw.js`.
+- Bancada (`index.html`): produto em card com foto (toque = tela cheia), quantidade, volumetria e
+  marca (`marca`/`volume` vêm de `getShipment` em `api/_ml.js`). Produto com mais de 1 unidade:
+  tela pisca vermelho, vibra e toca alarme (`alertaQuantidade`). Pedido acima de R$ 500
+  (`VALOR_ALTO`, campo `valor` do envio): aviso "Atenção, pedido X reais, NÃO ERRAR".
   APIs serverless em `api/` (Vercel + Supabase).
 - Compartilhados: `public/kx-app.js` (kxLoad, kxPreload, kxCache, registro do service worker),
   `public/kx-ui.css` (visual: fundo, vidro, barra de abas, cartões), `public/sw.js` (PWA).
@@ -44,13 +48,13 @@ correções estão no commit `997d0a6`. Estas regras existem para não voltar a 
 ## Visual (`kx-ui.css`)
 
 - Paleta: preto, branco e amarelo `#F3AA07`. Verde/vermelho só como sinal de status. Fonte Barlow /
-  Barlow Condensed nas três páginas (uma fonte só, baixada uma vez).
+  Barlow Condensed em todas as páginas (uma fonte só, baixada uma vez).
 - **Vidro (`.kx-glass`, com desfoque) só em barras e elementos flutuantes** (barra de abas, topo,
   toast, menus). Cartões e listas usam `.kx-surface`/superfície leve, **sem** `backdrop-filter`:
   desfoque em área grande deixa a rolagem pesada no celular.
 - Fundo é estático (`body::before/::after`). Nada de animação contínua, canvas ou vídeo de fundo.
 - Componente novo reaproveita as classes e variáveis de `kx-ui.css` em vez de criar CSS paralelo.
-- Barra de abas igual nas quatro páginas: mudou uma, mude todas.
+- Barra de abas igual em todas as páginas: mudou uma, mude todas.
 
 ## Antes de entregar
 

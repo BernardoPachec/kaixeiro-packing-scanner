@@ -221,6 +221,16 @@ async function getShipment(shipmentId) {
   const gtinsDe = (attrs) => attr(attrs, "GTIN").flatMap((a) =>
     [...String(a.value_name || "").split(/[,;\s]+/), ...(a.values || []).map((v) => v.name || "")]
   ).filter((v) => /^\d{8,14}$/.test(v));
+  // Volumetria do produto (ml, L, g, kg): atributo do anúncio; sem ele, o que estiver no título.
+  const ATTR_VOLUME = ["NET_VOLUME", "UNIT_VOLUME", "VOLUME_CAPACITY", "VOLUME", "NET_WEIGHT", "UNIT_WEIGHT", "WEIGHT"];
+  const volumeDe = (attrs) => {
+    for (const id of ATTR_VOLUME) { const a = attr(attrs, id)[0]; if (a?.value_name) return a.value_name; }
+    return null;
+  };
+  const volumeDoTitulo = (t) => {
+    const m = String(t || "").match(/(\d+(?:[.,]\d+)?)\s?(ml|l|lt|litros?|g|gr|kg)\b/i);
+    return m ? `${m[1]} ${m[2].toLowerCase().replace(/^(lt|litros?)$/, "L").replace(/^l$/, "L").replace(/^gr$/, "g")}` : null;
+  };
   items = items.map((i) => {
     const d0 = detalhes[i.item_id];
     if (!d0) return { ...i, foto: null, gtins: [], sku: null, inventory_id: null, permalink: null };
@@ -234,8 +244,24 @@ async function getShipment(shipmentId) {
       sku: skuAttr(v?.attributes) || v?.seller_custom_field || d0.seller_custom_field || skuAttr(d0.attributes),
       inventory_id: v?.inventory_id || d0.inventory_id || null,
       permalink: d0.permalink || null,
+      marca: attr(d0.attributes, "BRAND")[0]?.value_name || null,
+      volume: volumeDe(v?.attributes) || volumeDe(d0.attributes) || volumeDoTitulo(i.variation) || volumeDoTitulo(i.title),
+      preco: typeof d0.price === "number" ? d0.price : null,
     };
   });
+
+  // Valor do pedido (aviso de pedido alto na bancada): o declarado no envio; sem ele, o total
+  // do pedido (uma chamada a mais, só nesse caso); sem os dois, preço do anúncio x quantidade.
+  let valor = typeof d.order_cost === "number" && d.order_cost > 0 ? d.order_cost : null;
+  if (valor == null && d.order_id) {
+    try {
+      const o = await mlFetchWithToken(`/orders/${d.order_id}`, tokenRow);
+      if (o.status === 200 && o.data) valor = o.data.total_amount ?? o.data.paid_amount ?? null;
+    } catch (e) { /* segue sem o valor */ }
+  }
+  if (valor == null && items.length && items.every((i) => i.preco != null)) {
+    valor = items.reduce((t, i) => t + i.preco * (i.quantity || 1), 0);
+  }
 
   const logistic = d.logistic_type || d.mode;
   const addr = d.receiver_address || {};
@@ -253,6 +279,7 @@ async function getShipment(shipmentId) {
     bairro: addr.neighborhood?.name || null,
     complemento: addr.comment || null,
     cidade: addr.city?.name || null,
+    valor,
     itens: items,
   };
 }

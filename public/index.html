@@ -121,6 +121,38 @@
   .ean-status{font-size:15px;line-height:1.5;border-radius:12px;padding:10px 12px;background:var(--card2)}
   .ean-status.ok{color:#3ecf6e}
   .ean-status.erro{background:#3a1420;color:#ffd5dd}
+  /* Card do produto: foto grande (toque = tela cheia) + quantidade, volumetria e marca */
+  .prod-top{display:flex;gap:14px;align-items:flex-start}
+  .foto-btn{flex:none;padding:0;border:0;background:none;cursor:zoom-in;position:relative;border-radius:16px}
+  .foto-btn .foto-prod{width:104px;height:104px;border-radius:16px}
+  .foto-btn .lupa{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center}
+  .prod-nome{font-size:18px;font-weight:700;line-height:1.25;margin:0 0 4px}
+  .specs{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;margin-top:14px}
+  .spec{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:8px 10px;min-width:0}
+  .spec .lbl{font-size:10.5px}
+  .spec b{display:block;font-size:16px;font-weight:700;margin-top:3px;line-height:1.15;overflow-wrap:anywhere}
+  .spec.qtd{background:var(--accent);border-color:var(--accent);color:#000;text-align:center;min-width:72px}
+  .spec.qtd .lbl{color:rgba(0,0,0,.6)}
+  .spec.qtd b{font-size:30px;font-weight:900;line-height:1}
+  .pedido-prod.multi{border:2px solid var(--danger);box-shadow:0 0 0 4px rgba(220,38,38,.18)}
+  .pedido-prod.multi .spec.qtd{background:var(--danger);border-color:var(--danger);color:#fff}
+  .pedido-prod.multi .spec.qtd .lbl{color:rgba(255,255,255,.8)}
+  .multi-aviso{margin-top:12px;background:rgba(220,38,38,.14);border:1px solid var(--danger);color:#fff;border-radius:12px;padding:10px 12px;font-weight:800;font-size:16px;text-align:center}
+
+  /* Foto em tela cheia */
+  .foto-cheia{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+  .foto-cheia img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:12px}
+  .foto-cheia .fechar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+  .foto-cheia .leg{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;color:rgba(255,255,255,.75);font-size:14px;padding:0 20px}
+
+  /* Pedido com produto de mais de 1 unidade: tela pisca vermelho por ~2 s */
+  .pisca{position:fixed;inset:0;z-index:60;background:var(--danger);pointer-events:none;opacity:0;animation:pisca .45s ease-in-out 4}
+  @keyframes pisca{0%,100%{opacity:0}50%{opacity:.85}}
+
+  /* Pedido acima de R$ 500 */
+  .valor-alto{background:#fff;color:#000;border:3px solid var(--danger);font-weight:900;font-size:19px;line-height:1.3;text-align:center;padding:14px;border-radius:14px;margin-bottom:14px;text-transform:uppercase;letter-spacing:.3px}
+  .valor-alto b{color:var(--danger);font-size:24px;white-space:nowrap}
+
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 18px;font-size:14px;max-width:calc(100vw - 32px)}
 </style>
 <link rel="stylesheet" href="kx-ui.css" />
@@ -149,9 +181,7 @@
 
 <nav class="tabbar kx-glass" id="mainTabs" aria-label="Abas">
   <a href="index.html" class="active" data-tab="scan" onclick="event.preventDefault();showTab('scan')" aria-label="Bancada Flex / Agência"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Bancada</span></a>
-  <a href="mapa.html" aria-label="Mapa do estoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Mapa</span></a>
   <a href="full.html" aria-label="Scanner Full"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8"/></svg><span>Full</span></a>
-  <a href="devolucoes.html" aria-label="Devoluções"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Devoluções</span></a>
 </nav>
 
 <!-- Bipar produtos (EAN/SKU) do pedido -->
@@ -175,6 +205,13 @@
     <div class="mhead"><span>Alterar checklist</span><button onclick="esconder('ckModal')" aria-label="Fechar">×</button></div>
     <div class="mbody" id="ckBody"></div>
   </div>
+</div>
+
+<!-- Foto do produto em tela cheia (toque em qualquer lugar fecha) -->
+<div class="foto-cheia hidden" id="fotoCheia" onclick="fecharFoto()">
+  <img id="fotoCheiaImg" alt="">
+  <button class="fechar" aria-label="Fechar foto">×</button>
+  <div class="leg" id="fotoCheiaLeg"></div>
 </div>
 
 <div class="toast kx-glass hidden" id="toast"></div>
@@ -213,6 +250,7 @@ function showResultView(){
   window.scrollTo(0, 0);
 }
 function voltarParaScanner(){
+  fecharFoto();
   P = null;
   showTab("scan");
   startScanner();
@@ -288,7 +326,47 @@ const passosDe = (it) => it.checklist ? (it.checklist.passos || []) : [CONFERIR_
 function abrirPedido(d) {
   P = { d, lidos: d.itens.map(() => []), semCodigo: d.itens.map(() => false), feitos: d.itens.map(() => new Set()), erro: null };
   renderPedido();
+  if (d.itens.some((it) => (it.quantity || 1) > 1)) alertaQuantidade();
 }
+
+// Pedido acima de R$ 500: aviso no topo com o valor.
+const VALOR_ALTO = 500;
+const valorAlto = (d) => typeof d.valor === "number" && d.valor > VALOR_ALTO;
+const reais = (v) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Produto com mais de 1 unidade: tela pisca vermelho, vibra e toca alarme, para não errar a quantidade.
+function alertaQuantidade() {
+  const f = document.createElement("div");
+  f.className = "pisca";
+  document.body.appendChild(f);
+  f.addEventListener("animationend", () => f.remove());
+  setTimeout(() => f.remove(), 2500);
+  if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]);
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t0 = actx.currentTime;
+    for (let n = 0; n < 6; n++) { // sirene: 3 pares agudo/grave
+      const o = actx.createOscillator(), g = actx.createGain(), t = t0 + n * 0.22;
+      o.type = "square"; o.frequency.value = n % 2 ? 660 : 1040;
+      g.gain.setValueAtTime(0.12, t); g.gain.setValueAtTime(0, t + 0.2);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.2);
+    }
+  } catch {}
+}
+// O navegador só libera som depois de um toque na tela: destrava o áudio no primeiro toque.
+document.addEventListener("pointerdown", () => {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch {}
+}, { once: true });
+
+// ---------- Foto em tela cheia ----------
+function abrirFoto(k) {
+  const it = P.d.itens[k];
+  $("fotoCheiaImg").src = it.foto;
+  $("fotoCheiaLeg").textContent = it.title || "";
+  mostrar("fotoCheia");
+}
+function fecharFoto() { esconder("fotoCheia"); $("fotoCheiaImg").removeAttribute("src"); }
 
 // Bipar é só para conferir se é o produto certo (não trava o botão): o pacote fica pronto com
 // o checklist marcado. (Bernardo, 21/10/2026)
@@ -305,6 +383,7 @@ function renderPedido() {
   const quando = emb ? new Date(emb.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   $("resultContent").innerHTML = `
     ${emb ? `<div class="ja-embalado">⛔ JÁ EMBALADO<br><span>${emb.responsavel && emb.responsavel !== "não informado" ? `por ${esc(emb.responsavel)} ` : ""}em ${quando}</span></div>` : ""}
+    ${valorAlto(d) ? `<div class="valor-alto">⚠️ Atenção, pedido <b>${esc(reais(d.valor))}</b> reais, NÃO ERRAR ⚠️</div>` : ""}
     ${totalQtd > 1 ? `<div class="qty-alert">⚠️ ATENÇÃO: ${totalQtd} UNIDADES NESTE PEDIDO ⚠️</div>` : ""}
     <div class="result" style="margin-top:0">
       <span class="badge ${badgeClass(d.tipo)}">${esc(d.tipo)}</span>
@@ -329,16 +408,21 @@ function produtoHtml(it, k) {
   const passos = passosDe(it), ck = it.checklist;
   const titulo = !ck ? "Sem checklist cadastrado" : !passos.length ? "Produto simples" : "O que vai no pacote";
   return `
-  <div class="pedido-prod ${itemPronto(k) ? "pronto" : ""}">
-    <div class="card-row" style="align-items:flex-start">
-      ${it.foto ? `<img class="foto-prod" src="${esc(it.foto)}" alt="">` : '<div class="foto-prod card-foto-empty"></div>'}
+  <div class="pedido-prod ${itemPronto(k) ? "pronto" : ""} ${qtd > 1 ? "multi" : ""}">
+    <div class="prod-top">
+      ${it.foto ? `<button class="foto-btn" onclick="abrirFoto(${k})" aria-label="Ver foto em tela cheia"><img class="foto-prod" src="${esc(it.foto)}" alt="" decoding="async"><span class="lupa">⤢</span></button>` : '<div class="foto-prod card-foto-empty" style="width:104px;height:104px"></div>'}
       <div class="card-info">
-        <div class="prod" style="margin:0 0 4px;font-size:19px">${esc(it.title || "(produto não identificado)")}</div>
+        <div class="prod-nome">${esc(it.title || "(produto não identificado)")}</div>
         ${it.variation ? `<div class="meta">${esc(it.variation)}</div>` : ""}
         <div class="meta">SKU ${esc(it.sku || "—")} · EAN ${esc((it.gtins || []).join(", ") || "—")}</div>
       </div>
-      <span class="qtd-grande">${qtd}<small>un.</small></span>
     </div>
+    <div class="specs">
+      <div class="spec qtd"><div class="lbl">Qtd</div><b>${qtd}</b></div>
+      <div class="spec"><div class="lbl">Volume</div><b>${esc(it.volume || "—")}</b></div>
+      <div class="spec"><div class="lbl">Marca</div><b>${esc(it.marca || "—")}</b></div>
+    </div>
+    ${qtd > 1 ? `<div class="multi-aviso">⚠️ VAI ${qtd} UNIDADES DESTE PRODUTO</div>` : ""}
 
     <div class="bip ${ok ? "ok" : ""}">
       ${temCodigo(it) ? `
@@ -452,6 +536,7 @@ function lerManual() { const v = $("eanManual").value.trim(); $("eanManual").val
 // Leitor USB/Bluetooth com o pedido aberto e o modal fechado: digita rápido e dá Enter.
 let kb = "", kbAt = 0;
 document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !$("fotoCheia").classList.contains("hidden")) return fecharFoto();
   if (!P || $("tab-result").classList.contains("hidden")) return;
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
   const now = Date.now();
