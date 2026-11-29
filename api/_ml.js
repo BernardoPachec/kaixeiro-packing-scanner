@@ -260,22 +260,8 @@ async function getShipment(shipmentId) {
       permalink: d0.permalink || null,
       marca: attr(d0.attributes, "BRAND")[0]?.value_name || null,
       volume: volumeDoItem(i, d0, v),
-      preco: typeof d0.price === "number" ? d0.price : null,
     };
   });
-
-  // Valor do pedido (aviso de pedido alto na bancada): o declarado no envio; sem ele, o total
-  // do pedido (uma chamada a mais, só nesse caso); sem os dois, preço do anúncio x quantidade.
-  let valor = typeof d.order_cost === "number" && d.order_cost > 0 ? d.order_cost : null;
-  if (valor == null && d.order_id) {
-    try {
-      const o = await mlFetchWithToken(`/orders/${d.order_id}`, tokenRow);
-      if (o.status === 200 && o.data) valor = o.data.total_amount ?? o.data.paid_amount ?? null;
-    } catch (e) { /* segue sem o valor */ }
-  }
-  if (valor == null && items.length && items.every((i) => i.preco != null)) {
-    valor = items.reduce((t, i) => t + i.preco * (i.quantity || 1), 0);
-  }
 
   const logistic = d.logistic_type || d.mode;
   const addr = d.receiver_address || {};
@@ -293,7 +279,6 @@ async function getShipment(shipmentId) {
     bairro: addr.neighborhood?.name || null,
     complemento: addr.comment || null,
     cidade: addr.city?.name || null,
-    valor,
     itens: items,
   };
 }

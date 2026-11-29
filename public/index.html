@@ -79,8 +79,6 @@
   #tab-result{padding:16px;max-width:640px;margin:0 auto}
   .fotos-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:4px 0 16px}
   .foto-produto{width:140px;height:140px;border-radius:50%;object-fit:contain;object-position:center;background:#fff;display:block;border:3px solid var(--line);padding:6px}
-  .qty-alert{background:var(--danger);color:#fff;font-weight:900;font-size:17px;text-align:center;padding:16px;border-radius:14px;letter-spacing:.3px;margin-bottom:14px;animation:pulse 1s ease-in-out infinite}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.55)}50%{box-shadow:0 0 0 12px rgba(220,38,38,0)}}
   .btn-rescan{margin-top:18px;font-size:17px;padding:16px}
 
   /* Conferência do pedido Flex/Agência (mesma base do Scanner Full) */
@@ -153,9 +151,22 @@
   .pisca{position:fixed;inset:0;z-index:60;background:var(--danger);pointer-events:none;opacity:0;animation:pisca .45s ease-in-out 4}
   @keyframes pisca{0%,100%{opacity:0}50%{opacity:.85}}
 
-  /* Pedido acima de R$ 500 */
-  .valor-alto{background:#fff;color:#000;border:3px solid var(--danger);font-weight:900;font-size:19px;line-height:1.3;text-align:center;padding:14px;border-radius:14px;margin-bottom:14px;text-transform:uppercase;letter-spacing:.3px}
-  .valor-alto b{color:var(--danger);font-size:24px;white-space:nowrap}
+  /* Tela de aviso de unidades (entre bipar a etiqueta e a tela do pedido) */
+  #tab-aviso{padding:16px;padding-top:calc(24px + env(safe-area-inset-top));max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  .aviso-topo{background:var(--danger);color:#fff;border-radius:22px;padding:26px 18px;text-align:center}
+  .aviso-topo .ic{font-size:44px;line-height:1}
+  .aviso-topo h1{margin:10px 0 0;font:800 30px/1.15 'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.5px}
+  .aviso-topo h1 b{display:block;font-size:76px;line-height:1;margin:6px 0 2px}
+  .aviso-lista{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .aviso-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+  .aviso-item.multi{border:2px solid var(--danger)}
+  .aviso-item img,.aviso-item .sem{width:56px;height:56px;border-radius:12px;object-fit:contain;background:#fff;flex:none}
+  .aviso-item .sem{background:var(--card2)}
+  .aviso-item .nome{flex:1;min-width:0;font-weight:600;font-size:16px;line-height:1.25}
+  .aviso-item .q{flex:none;min-width:62px;text-align:center;background:var(--accent);color:#000;border-radius:12px;padding:6px 8px;font-weight:900;font-size:28px;line-height:1}
+  .aviso-item.multi .q{background:var(--danger);color:#fff}
+  .aviso-item .q small{display:block;font-size:11px;font-weight:700}
+  .aviso-btn{margin-top:auto;padding-top:20px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 
   .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 18px;font-size:14px;max-width:calc(100vw - 32px)}
 </style>
@@ -175,6 +186,14 @@
     <button class="btn btn-ghost" id="startBtn" onclick="startScanner()">Ativar câmera</button>
     <button class="link-teste" onclick="simularEtiqueta()">Simular etiqueta (teste dos avisos)</button>
     <div id="result"></div>
+  </section>
+
+  <!-- AVISO DE UNIDADES (pedido com mais de 1 unidade: aparece antes da tela do pedido) -->
+  <section id="tab-aviso" class="hidden">
+    <div id="avisoContent"></div>
+    <div class="aviso-btn">
+      <button class="btn btn-primary btn-big" onclick="showResultView()">Ver pedido →</button>
+    </div>
   </section>
 
   <!-- RESULTADO + CONFERÊNCIA (tela cheia após escanear) -->
@@ -244,6 +263,7 @@ function showTab(t){
   document.querySelectorAll("#mainTabs a[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));
   $("tab-scan").classList.toggle("hidden",t!=="scan");
   $("tab-result").classList.add("hidden");
+  $("tab-aviso").classList.add("hidden");
   document.querySelector("header").classList.remove("hidden");
   $("mainTabs").classList.remove("hidden");
 }
@@ -251,7 +271,16 @@ function showResultView(){
   document.querySelector("header").classList.add("hidden");
   $("mainTabs").classList.add("hidden");
   $("tab-scan").classList.add("hidden");
+  $("tab-aviso").classList.add("hidden");
   $("tab-result").classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+function showAvisoView(){
+  document.querySelector("header").classList.add("hidden");
+  $("mainTabs").classList.add("hidden");
+  $("tab-scan").classList.add("hidden");
+  $("tab-result").classList.add("hidden");
+  $("tab-aviso").classList.remove("hidden");
   window.scrollTo(0, 0);
 }
 function voltarParaScanner(){
@@ -298,7 +327,6 @@ async function lookup(qr){
     box.innerHTML="";
     await stopScanner();
     abrirPedido(d);
-    showResultView();
   }catch(e){
     box.innerHTML='<div class="result err">Falha de conexão: '+esc(e.message)+'</div>';
   }
@@ -331,13 +359,30 @@ const passosDe = (it) => it.checklist ? (it.checklist.passos || []) : [CONFERIR_
 function abrirPedido(d) {
   P = { d, lidos: d.itens.map(() => []), semCodigo: d.itens.map(() => false), feitos: d.itens.map(() => new Set()), erro: null };
   renderPedido();
-  if (d.itens.some((it) => (it.quantity || 1) > 1)) alertaQuantidade();
+  // Mais de 1 unidade no pedido: antes da tela do pedido, tela de aviso com quantas unidades
+  // são de cada produto (pisca vermelho, vibra e toca alarme). Com 1 unidade vai direto.
+  const total = d.itens.reduce((t, it) => t + (it.quantity || 1), 0);
+  if (total > 1) { renderAviso(total); showAvisoView(); alertaQuantidade(); }
+  else showResultView();
 }
 
-// Pedido acima de R$ 500: aviso no topo com o valor.
-const VALOR_ALTO = 500;
-const valorAlto = (d) => typeof d.valor === "number" && d.valor > VALOR_ALTO;
-const reais = (v) => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function renderAviso(total) {
+  const itens = P.d.itens;
+  $("avisoContent").innerHTML = `
+    ${P.d.simulacao ? `<div class="simulacao"><div>SIMULAÇÃO · PEDIDO DE TESTE, NÃO É REAL</div></div>` : ""}
+    <div class="aviso-topo">
+      <div class="ic">⚠️</div>
+      <h1>Esse pedido tem<b>${total}</b>unidades</h1>
+    </div>
+    <div class="aviso-lista">
+      ${itens.map((it) => { const q = it.quantity || 1; return `
+        <div class="aviso-item ${q > 1 ? "multi" : ""}">
+          ${it.foto ? `<img src="${esc(it.foto)}" alt="" decoding="async">` : '<div class="sem"></div>'}
+          <div class="nome">${esc(it.title || "(produto não identificado)")}</div>
+          <div class="q">${q}<small>${q > 1 ? "unidades" : "unidade"}</small></div>
+        </div>`; }).join("")}
+    </div>`;
+}
 
 // Produto com mais de 1 unidade: tela pisca vermelho, vibra e toca alarme, para não errar a quantidade.
 function alertaQuantidade() {
@@ -382,15 +427,12 @@ function itemPronto(k) {
 
 function renderPedido() {
   const d = P.d;
-  const totalQtd = d.itens.reduce((s, x) => s + (x.quantity || 0), 0);
   const tudo = d.itens.every((_, k) => itemPronto(k));
   const emb = d.embalagem;
   const quando = emb ? new Date(emb.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   $("resultContent").innerHTML = `
     ${d.simulacao ? `<div class="simulacao"><div>SIMULAÇÃO · PEDIDO DE TESTE, NÃO É REAL</div></div>` : ""}
     ${emb ? `<div class="ja-embalado">⛔ JÁ EMBALADO<br><span>${emb.responsavel && emb.responsavel !== "não informado" ? `por ${esc(emb.responsavel)} ` : ""}em ${quando}</span></div>` : ""}
-    ${valorAlto(d) ? `<div class="valor-alto">⚠️ Atenção, pedido <b>${esc(reais(d.valor))}</b> reais, NÃO ERRAR ⚠️</div>` : ""}
-    ${totalQtd > 1 ? `<div class="qty-alert">⚠️ ATENÇÃO: ${totalQtd} UNIDADES NESTE PEDIDO ⚠️</div>` : ""}
     <div class="result" style="margin-top:0">
       <span class="badge ${badgeClass(d.tipo)}">${esc(d.tipo)}</span>
       <div class="row" style="border-top:0;margin-top:10px"><span class="k">Destinatário</span><span>${esc(d.destinatario || "—")}</span></div>
@@ -601,7 +643,7 @@ async function salvarChecklist(k) {
 }
 
 // ---------- Simular etiqueta (teste dos avisos, nada vai para o ML nem para o banco) ----------
-// 3 marcas, produto com 2 unidades, acessório sem volume e total acima de R$ 500.
+// 3 marcas, produto com 2 unidades (abre a tela de aviso) e acessório sem volume.
 function fotoTeste(cor, txt) {
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#fff"/><rect x="200" y="90" width="200" height="420" rx="30" fill="${cor}"/><text x="300" y="330" font-family="Arial" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${txt}</text></svg>`);
 }
@@ -609,7 +651,7 @@ async function simularEtiqueta() {
   await stopScanner();
   abrirPedido({
     simulacao: true, ok: true, shipment_id: "TESTE-0001", order_id: null, tipo: "Flex (Envios Flex)",
-    destinatario: "Cliente Teste", endereco: "Rua de Teste, 123", bairro: "Centro", complemento: "—", valor: 709.50, embalagem: null,
+    destinatario: "Cliente Teste", endereco: "Rua de Teste, 123", bairro: "Centro", complemento: "—", embalagem: null,
     itens: [
       { item_id: "MLB-TESTE-1", title: "Cera de Carnaúba Cadillac 300 g", quantity: 2, marca: "Cadillac", volume: "300 g",
         sku: "TESTE-CAD", gtins: ["7890000000001"], foto: fotoTeste("#b91c1c", "CERA"),
@@ -621,7 +663,6 @@ async function simularEtiqueta() {
         sku: "TESTE-KERS", gtins: [], foto: fotoTeste("#111111", "KERS"), checklist: null },
     ],
   });
-  showResultView();
 }
 
 // ---------- Início automático ----------

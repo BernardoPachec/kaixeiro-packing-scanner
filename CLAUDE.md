@@ -16,8 +16,10 @@ correções estão no commit `997d0a6`. Estas regras existem para não voltar a 
   marca (`marca`/`volume` vêm de `getShipment` em `api/_ml.js`). Volume só para produto com conteúdo
   (líquido/cera); acessório (regex `ACESSORIO`) não mostra; abaixo de 1 kg/1 L vai em g/ml.
   Botão "Simular etiqueta" monta um pedido de teste local (nada salva no ML nem no banco). Produto com mais de 1 unidade:
-  tela pisca vermelho, vibra e toca alarme (`alertaQuantidade`). Pedido acima de R$ 500
-  (`VALOR_ALTO`, campo `valor` do envio): aviso "Atenção, pedido X reais, NÃO ERRAR".
+  tela pisca vermelho, vibra e toca alarme (`alertaQuantidade`). Pedido com mais de 1 unidade
+  no total: depois de bipar abre a tela de aviso `#tab-aviso` ("Esse pedido tem N unidades", com
+  a quantidade de cada produto) e o botão "Ver pedido" leva à conferência. O aviso de pedido
+  acima de R$ 500 foi retirado (29/11/2026).
   APIs serverless em `api/` (Vercel + Supabase).
 - Compartilhados: `public/kx-app.js` (kxLoad, kxPreload, kxCache, registro do service worker),
   `public/kx-ui.css` (visual: fundo, vidro, barra de abas, cartões), `public/sw.js` (PWA).
