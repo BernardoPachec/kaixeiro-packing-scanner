@@ -20,6 +20,12 @@
     },
     "api/devolucoes.js": {
       "maxDuration": 30
+    },
+    "api/expedicao.js": {
+      "maxDuration": 60
+    },
+    "api/telegram.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

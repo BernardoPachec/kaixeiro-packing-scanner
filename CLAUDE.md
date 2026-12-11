@@ -9,7 +9,7 @@ correções estão no commit `997d0a6`. Estas regras existem para não voltar a 
 
 ## Estrutura
 
-- Duas abas no app: `index.html` (Bancada Flex/Agência) e `full.html` (Scanner Full, rotas por `#/`).
+- Três abas no app: `index.html` (Bancada Flex/Agência), `expedicao.html` (Pedidos do dia) e `full.html` (Scanner Full, rotas por `#/`).
   Em 29/11/2026 o Bernardo tirou as abas Mapa e Devoluções da barra: `mapa.html` e `devolucoes.html`
   continuam no projeto, mas fora da barra de abas e do `sw.js`.
 - Bancada (`index.html`): produto em card com foto (toque = tela cheia), quantidade, volumetria e
@@ -21,6 +21,14 @@ correções estão no commit `997d0a6`. Estas regras existem para não voltar a 
   a quantidade de cada produto) e o botão "Ver pedido" leva à conferência. O aviso de pedido
   acima de R$ 500 foi retirado (29/11/2026).
   APIs serverless em `api/` (Vercel + Supabase).
+- Pedidos (`expedicao.html`, 10/12/2026): pedidos Flex/Agência do dia vindos de `expedicao_pedidos`
+  (`supabase-expedicao.sql`), com prazo de despacho do ML (`despachar_ate`) e liberação da etiqueta.
+  Visão "Separação" soma por produto, agrupado por marca, com o local do mapa do estoque
+  (`estoque_locais`) e check de separado; visão "Pedidos" lista envio a envio. Dados em
+  `api/expedicao.js`; lógica em `api/_expedicao.js`. O webhook (`api/ml-webhook.js`, tópicos
+  `orders_v2` e `shipments`) grava cada venda e avisa no grupo do Telegram (`api/_telegram.js`);
+  os comandos do bot (/hoje, /amanha, /resumo...) ficam em `api/telegram.js` (lista `COMANDOS`).
+  Guia de ativação: `ATIVAR-TELEGRAM.md`. Barra de abas: Bancada · Pedidos · Full.
 - Compartilhados: `public/kx-app.js` (kxLoad, kxPreload, kxCache, registro do service worker),
   `public/kx-ui.css` (visual: fundo, vidro, barra de abas, cartões), `public/sw.js` (PWA).
 - Deploy: push na `main` → Vercel publica sozinho.

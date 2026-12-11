@@ -274,6 +274,11 @@ async function getShipment(shipmentId) {
     date_first_printed: d.date_first_printed || null,
     logistic_type: logistic,
     tipo: LOGISTIC_LABELS[logistic] || logistic || "Desconhecido",
+    // Prazo de despacho e liberação da etiqueta (usados pela aba Pedidos / bot do Telegram).
+    // O formato antigo do /shipments traz isso em shipping_option; o novo, em lead_time.
+    despachar_ate: (d.shipping_option?.estimated_handling_limit?.date || d.lead_time?.estimated_handling_limit?.date || null),
+    etiqueta_libera_em: (d.shipping_option?.buffering?.date || d.lead_time?.buffering?.date || null),
+    criado_em: d.date_created || null,
     destinatario: addr.receiver_name || null,
     endereco: addr.address_line || null,
     bairro: addr.neighborhood?.name || null,
